@@ -1,16 +1,23 @@
 CC = gcc
-CFLAGS = -std=c99 -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -Wall -Wextra -Werror -Wno-unused-parameter -fno-asm
+CFLAGS = -std=c99 -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -Wall -Wextra -Werror -Wno-unused-parameter -fno-asm -Iinclude
+LDFLAGS =
 
-all: shell.out   # all is the default rule. It'll will ask make to look at shell.out rule
+SRC_DIR = src
+OBJ_DIR = build
 
-shell.out: main.o helper.o     # this rule will create the final executable
-	$(CC) $(CFLAGS) main.o helper.o -o shell.out
+SRCS = $(SRC_DIR)/main.c $(SRC_DIR)/io_handle.c
+OBJS = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS))
 
-main.o: main.c helper.h     # this rule will tell the compiler how to create main.o
-	$(CC) $(CFLAGS) -c main.c
+all: shell.out
 
-helper.o: helper.c helper.h  # this rule will tell the compiler how to create helper.o
-	$(CC) $(CFLAGS) -c helper.c
+$(OBJ_DIR):
+	mkdir -p $(OBJ_DIR)
 
-clean: 1010     ## this is a standard thats why added this
-	rm -f *.o shell.out
+shell.out: $(OBJ_DIR) $(OBJS)
+	$(CC) $(CFLAGS) $(OBJS) -o $@
+
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c include/%.h | $(OBJ_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+clean:
+	rm -rf $(OBJ_DIR) shell.out

@@ -1,0 +1,95 @@
+#define _POSIX_C_SOURCE 200809L
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <errno.h>
+#include <limits.h>
+#include <stdbool.h>
+
+#include "headers.h"
+
+char *home = NULL;   // this will contain the home directory path
+char *username = NULL; // Define the username variable
+char *system_name = NULL; // Define the system_name variable
+
+void set_home_directory() {
+    // home dir is the dir where this code is running
+
+	char cwd_name[PATH_MAX];
+
+	if (getcwd(cwd_name, sizeof(cwd_name)) != NULL) {
+		home = strdup(cwd_name);  // setting home to current working directory
+	} else {
+		const char *pwd = "~/";
+		home = strdup(pwd);
+	}
+}
+
+void set_username() {
+    // Get the username of the current user
+    username = getenv("USER");
+    if (!username) {
+        username = "Username";
+    }
+}
+
+void set_system_name() {
+    char hostname[HOST_NAME_MAX];
+    if (gethostname(hostname, sizeof(hostname)) == 0) {   // it it is not set 
+        system_name = strdup(hostname);
+    } else {
+        system_name = strdup("SystemName");
+    }
+}
+
+
+int main(void) {
+
+	set_home_directory();
+	set_username(); // Initialize the username
+	set_system_name(); // Initialize the system name
+	
+	fprintf(stdout, "%s", ANSI_CLEAR_SCREEN);  // this will clear the screen on startup
+
+	while (1) {
+
+		print_prompt();  // this is in io_handle.c
+
+		char *input_line = read_input_line();  
+
+		if (!input_line){ 
+			break; 
+		}
+
+		if (input_line[0] == '\0'){ 
+			free(input_line); continue; 
+		}
+
+		int argc = 0;  // this will store the arg count 
+		char **argv = split_args(input_line, &argc); // this will contain alll the arguements . argv == arguement vector :)
+
+		if (!argv || argc == 0) {  // if there are no arguments
+			free(argv); free(input_line);
+			continue;
+		}
+
+		// Tilde expansion for first arg if it's a path-like in builtins (cd)
+
+		// now argv[0] contains the command to run and argv[1] contains the first argument & so on...
+
+		if (strcmp(argv[0], "exit") == 0) {
+			free(argv);
+			free(input_line);
+			break;
+		} else {
+			continue;
+		}
+
+		free(argv);
+		free(input_line);
+	}
+	return 0;
+}
