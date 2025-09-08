@@ -31,6 +31,7 @@
 #include <termios.h>
 #include <ctype.h>
 
+
 //colors for better readability
 
 #define ANSI_COLOR_RESET    "\x1b[0;0m"
@@ -48,10 +49,9 @@
 
 typedef unsigned long ulong;
 
-
-
 #include "main.h"
 #include "io_handle.h"
+#include "hop.h"
 
 
 #endif

@@ -68,6 +68,13 @@ int main(void) {
 			free(input_line); continue; 
 		}
 
+        // Parse the command based on the grammar
+        if (!parse_command(input_line)) {
+            fprintf(stdout, "%sInvalid Syntax!%s\n", ANSI_COLOR_RED, ANSI_COLOR_RESET);
+            free(input_line);
+            continue;
+        }
+
 		int argc = 0;  // this will store the arg count 
 		char **argv = split_args(input_line, &argc); // this will contain alll the arguements . argv == arguement vector :)
 
@@ -76,20 +83,29 @@ int main(void) {
 			continue;
 		}
 
-		// Tilde expansion for first arg if it's a path-like in builtins (cd)
 
 		// now argv[0] contains the command to run and argv[1] contains the first argument & so on...
 
 		if (strcmp(argv[0], "exit") == 0) {
-			free(argv);
-			free(input_line);
-			break;
-		} else {
-			continue;
-		}
-
-		free(argv);
-		free(input_line);
-	}
-	return 0;
+            cleanup_hop(); // Clean up hop resources
+            free(argv);
+            free(input_line);
+            break;
+        } 
+        else if (strcmp(argv[0], "hop") == 0) {
+            execute_hop(argv, argc);
+            free(argv);
+            free(input_line);
+            continue;
+        }
+        else {
+            // For now, we just validate syntax and do nothing else
+            free(argv);
+            free(input_line);
+            continue;
+        }
+    }
+    
+    cleanup_hop(); // Clean up hop resources before exit
+    return 0;
 }

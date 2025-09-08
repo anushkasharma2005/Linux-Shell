@@ -1,10 +1,10 @@
 #include "headers.h"
 
 
-//////////////////////////////////////////////////////////// part A.1 //////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////// part A.1 and A.2//////////////////////////////////////////////////////////
 
 void print_prompt() {
-    // this function will print the shell prompt  eg: <username@hostname:path> ,   etc. 
+    // this function will print the shell prompt <username@hostname:path>. 
 
 	char cwd[PATH_MAX];                  
 	const char *display_path = NULL;                // This will hold the path to be displayed in the prompt
@@ -13,11 +13,11 @@ void print_prompt() {
 	if (get_pwd(cwd, sizeof(cwd))) {
 		size_t home_length = 0; 
 		
-		if(home){
+		if(home){ 
 			home_length = strlen(home);  // home_length stores the length of the home directory it is needed because cwd may be subdirectory of home
 		}
 
-		if (home && strncmp(cwd, home, home_length) == 0) {
+		if (home && strncmp(cwd, home, home_length) == 0) { // if it a sub dir of home
 
 			if(cwd[home_length] == '\0') {
 				display_path = "~";
@@ -122,5 +122,257 @@ bool get_pwd(char *pwd_str, size_t pwd_strlen) {
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
+bool is_whitespace(char input) {
+    return input == ' ' || input == '\t' || input == '\n' || input == '\r';
+}
+
+
+// this function will skip all whitespace at current position
+const char* skip_whitespace(const char* input) {
+    while (*input && is_whitespace(*input)) {
+        input++;
+    }
+    return input;
+}
+
+
+// This function will parse a name token (any character except |&><;)
+const char* parse_name(const char* input, bool* success) {
+    if (!*input || *input == '|' || *input == '&' || *input == '>' || *input == '<' || *input == ';') {
+        *success = false;
+        return input;
+    }
+    
+    // here we are trying to skip past all valid name characters
+    while (*input && *input != '|' && *input != '&' && *input != '>' && *input != '<' && *input != ';') {
+        input++;
+    }
+    
+    *success = true;
+    return input;
+}
+
+// here we are parsing input redirection (< name)
+const char* parse_input(const char* input, bool* success) {
+    if (*input != '<') {
+        *success = false;
+        return input;
+    }
+    
+    input++; // Skip '<'
+    input = skip_whitespace(input);
+    
+    bool name_success = false;
+    const char* next = parse_name(input, &name_success);
+    
+    *success = name_success;
+    return next;
+}
+
+// Parse output redirection (> name or >> name)
+const char* parse_output(const char* input, bool* success) {
+    if (*input != '>') {
+        *success = false;
+        return input;
+    }
+    
+    input++; // Skip '>'
+    
+    // Check for >> case
+    if (*input == '>') {
+        input++; // Skip second '>'
+    }
+    
+    input = skip_whitespace(input);
+    
+    bool name_success = false;
+    const char* next = parse_name(input, &name_success);
+    
+    *success = name_success;
+    return next;
+}
+
+// Parse atomic command (name (name | input | output)*)
+const char* parse_atomic(const char* input, bool* success) {
+    input = skip_whitespace(input);
+    
+    // Parse first name
+    bool name_success = false;
+    input = parse_name(input, &name_success);
+    
+    if (!name_success) {
+        *success = false;
+        return input;
+    }
+    
+    // Parse any number of arguments (name | input | output)
+    while (true) {
+        const char* prev = input;
+        input = skip_whitespace(input);
+        
+        // If end of input or special character, stop parsing arguments
+        if (!*input || *input == '|' || *input == '&' || *input == ';') {
+            break;
+        }
+        
+        // Try to parse input redirection
+        bool input_success = false;
+        const char* after_input = parse_input(input, &input_success);
+        if (input_success) {
+            input = after_input;
+            continue;
+        }
+        
+        // Try to parse output redirection
+        bool output_success = false;
+        const char* after_output = parse_output(input, &output_success);
+        if (output_success) {
+            input = after_output;
+            continue;
+        }
+        
+        // Try to parse a name (argument)
+        bool arg_success = false;
+        const char* after_arg = parse_name(input, &arg_success);
+        if (arg_success) {
+            input = after_arg;
+            continue;
+        }
+        
+        // If we can't parse anything, this is a syntax error
+        if (prev == input) {
+            *success = false;
+            return input;
+        }
+    }
+    
+    *success = true;
+    return input;
+}
+
+// Parse command group (atomic (| atomic)*)
+const char* parse_cmd_group(const char* input, bool* success) {
+    input = skip_whitespace(input);
+    
+    // Parse first atomic command
+    bool atomic_success = false;
+    input = parse_atomic(input, &atomic_success);
+    
+    if (!atomic_success) {
+        *success = false;
+        return input;
+    }
+    
+    // Parse any number of piped commands
+    while (true) {
+        input = skip_whitespace(input);
+        
+        // If not a pipe character, end of command group
+        if (*input != '|') {
+            break;
+        }
+        
+        input++; // Skip '|'
+        
+        // Parse next atomic command after pipe
+        bool next_atomic_success = false;
+        const char* next = parse_atomic(input, &next_atomic_success);
+        
+        if (!next_atomic_success) {
+            *success = false;
+            return input;
+        }
+        
+        input = next;
+    }
+    
+    *success = true;
+    return input;
+}
+
+// Parse shell command (cmd_group (& | ;) cmd_group)* &?)
+const char* parse_shell_cmd(const char* input, bool* success) {
+    input = skip_whitespace(input);
+    
+    // Parse first command group
+    bool cmd_group_success = false;
+    input = parse_cmd_group(input, &cmd_group_success);
+    
+    if (!cmd_group_success) {
+        *success = false;
+        return input;
+    }
+    
+    // Parse any number of command groups separated by & or ;
+    while (true) {
+        input = skip_whitespace(input);
+        
+        if (!*input) {
+            break;  // End of input, successful parse
+        }
+        
+        // Check for command separators
+        if (*input == '&' || *input == ';') {
+            char separator = *input;
+            input++; // Skip separator
+            
+            // If & is followed by end of input, it's a background process indicator
+            if (separator == '&' && (!*input || is_whitespace(*input))) {
+                input = skip_whitespace(input);
+                break;
+            }
+            
+            // Parse next command group
+            bool next_cmd_group_success = false;
+            const char* next = parse_cmd_group(input, &next_cmd_group_success);
+            
+            if (!next_cmd_group_success) {
+                *success = false;
+                return input;
+            }
+            
+            input = next;
+        } else {
+            // If not a separator or end of input, this is unexpected
+            *success = false;
+            return input;
+        }
+    }
+    
+    // Check for trailing &
+    input = skip_whitespace(input);
+    if (*input == '&') {
+        input++;
+        input = skip_whitespace(input);
+    }
+    
+    // If we've consumed all input, it's a valid command
+    *success = !*input;
+    return input;
+}
+
+// Main parsing function
+bool parse_command(const char *input) {
+    if (!input) return false;
+    
+    // Skip leading whitespace
+    input = skip_whitespace(input);
+    
+    // Empty input is valid
+    if (!*input) return true;
+    
+    bool success = false;
+    const char* end = parse_shell_cmd(input, &success);
+    
+    // Make sure we consumed all input and parsing was successful
+    if (success && end) {
+        end = skip_whitespace(end);
+        success = (*end == '\0');  // Should be at end of string
+    }
+    
+    return success;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 

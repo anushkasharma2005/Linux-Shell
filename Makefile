@@ -1,3 +1,5 @@
+############################################################  LLM Genrated ##########################################################
+
 CC = gcc
 CFLAGS = -std=c99 -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -Wall -Wextra -Werror -Wno-unused-parameter -fno-asm -Iinclude
 LDFLAGS =
@@ -5,7 +7,7 @@ LDFLAGS =
 SRC_DIR = src
 OBJ_DIR = build
 
-SRCS = $(SRC_DIR)/main.c $(SRC_DIR)/io_handle.c
+SRCS = $(SRC_DIR)/main.c $(SRC_DIR)/io_handle.c $(SRC_DIR)/hop.c
 OBJS = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS))
 
 all: shell.out
@@ -21,3 +23,6 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c include/%.h | $(OBJ_DIR)
 
 clean:
 	rm -rf $(OBJ_DIR) shell.out
+
+
+#####################################################################################################################################
