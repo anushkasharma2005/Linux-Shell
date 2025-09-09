@@ -7,7 +7,7 @@ LDFLAGS =
 SRC_DIR = src
 OBJ_DIR = build
 
-SRCS = $(SRC_DIR)/main.c $(SRC_DIR)/io_handle.c $(SRC_DIR)/hop.c $(SRC_DIR)/reveal.c  $(SRC_DIR)/ext_command_exec.c
+SRCS = $(SRC_DIR)/main.c $(SRC_DIR)/io_handle.c $(SRC_DIR)/hop.c $(SRC_DIR)/reveal.c  $(SRC_DIR)/ext_command_exec.c  $(SRC_DIR)/log.c
 OBJS = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS))
 
 all: shell.out
@@ -26,3 +26,5 @@ clean:
 
 
 #####################################################################################################################################
+
+

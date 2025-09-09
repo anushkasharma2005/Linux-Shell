@@ -52,6 +52,8 @@ int main(void) {
 	set_username(); // Initialize the username
 	set_system_name(); // Initialize the system name
 	
+    init_log(); 
+
 	fprintf(stdout, "%s", ANSI_CLEAR_SCREEN);  // this will clear the screen on startup
 
 	while (1) {
@@ -59,6 +61,8 @@ int main(void) {
 		print_prompt();  // this is in io_handle.c
 
 		char *input_line = read_input_line();  
+
+        char *input_cpy = strdup(input_line);
 
 		if (!input_line){ 
 			break; 
@@ -90,31 +94,45 @@ int main(void) {
             cleanup_hop(); // Clean up hop resources
             free(argv);
             free(input_line);
+            free(input_cpy);
             break;
         } 
         else if (strcmp(argv[0], "hop") == 0) {
+            add_to_log(input_cpy); 
             execute_hop(argv, argc);
             free(argv);
             free(input_line);
+            free(input_cpy);
             continue;
         }
         else if (strcmp(argv[0], "reveal") == 0) {
+            add_to_log(input_cpy); 
             execute_reveal(argv, argc);
             free(argv);
             free(input_line);
+            free(input_cpy);
+            continue;
+        }
+        else if (strcmp(argv[0], "log") == 0) {
+            execute_log(argv, argc);
+            free(argv);
+            free(input_line);
+            free(input_cpy);
             continue;
         }
         else {
-            
-			
 			// Execute external (INBUILT SHELL COMMANDS) command
+            add_to_log(input_cpy); 
             execute_external_command(argv, argc);
             free(argv);
             free(input_line);
+            free(input_cpy);
             continue;
         }
     }
     
     cleanup_hop(); // Clean up hop resources before exit
+    cleanup_log(); // Clean up log resources before exit
+
     return 0;
 }
