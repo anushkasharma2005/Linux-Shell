@@ -1,8 +1,8 @@
 #include "headers.h"
 #include <sys/stat.h>
 
-static char *previous_dir = NULL;  // Store the previous directory
-static bool has_changed_dir = false;  // Track if we've ever changed directory (not using "-")
+char *previous_dir = NULL;  // Store the previous directory
+bool has_changed_dir = false;  // Track if we've ever changed directory (not using "-")
 
 bool change_directory(const char *path) {
     // Check if directory exists

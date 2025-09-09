@@ -98,8 +98,17 @@ int main(void) {
             free(input_line);
             continue;
         }
+        else if (strcmp(argv[0], "reveal") == 0) {
+            execute_reveal(argv, argc);
+            free(argv);
+            free(input_line);
+            continue;
+        }
         else {
-            // For now, we just validate syntax and do nothing else
+            
+			
+			// Execute external (INBUILT SHELL COMMANDS) command
+            execute_external_command(argv, argc);
             free(argv);
             free(input_line);
             continue;

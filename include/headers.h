@@ -52,6 +52,7 @@ typedef unsigned long ulong;
 #include "main.h"
 #include "io_handle.h"
 #include "hop.h"
-
+#include "reveal.h"
+#include "ext_command_exec.h"
 
 #endif
