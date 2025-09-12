@@ -55,5 +55,6 @@ typedef unsigned long ulong;
 #include "reveal.h"
 #include "ext_command_exec.h"
 #include "log.h"
+#include "redirection.h"
 
 #endif

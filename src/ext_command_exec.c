@@ -18,28 +18,30 @@ bool execute_external_command(char **args, int argc) {
         return false;
     }
     
-    pid_t pid = fork();
+    // Create a copy of args for redirection parsing
+    char **args_copy = malloc(sizeof(char*) * (argc + 1));
+    if (!args_copy) return false;
     
-    if (pid < 0) {
-        // Fork failed
-        perror("fork");
-        return false;
+    for (int i = 0; i < argc; i++) {
+        args_copy[i] = args[i];
     }
-    else if (pid == 0) {
-        // Child process
-        if (execvp(args[0], args) == -1) {
-            fprintf(stderr, "Shell: '%s': command not found\n", args[0]);
-            exit(127); // Standard exit code for command not found
-        }
-    }
-    else {
-        // Parent process
-        int status;
-        waitpid(pid, &status, 0);
-        return WIFEXITED(status) && WEXITSTATUS(status) == 0;
-    }
+    args_copy[argc] = NULL;
     
-    return true;
+    // Parse redirection
+    redirection_t redir;
+    int consumed = parse_redirection(args_copy, argc, &redir);
+    
+    // Adjust argc to account for consumed redirection arguments
+    int new_argc = argc - consumed;
+    
+    // Execute command with redirection
+    bool result = execute_command_with_redirection_new(args_copy, new_argc, &redir);
+    
+    // Cleanup
+    cleanup_redirection(&redir);
+    free(args_copy);
+    
+    return result;
 }
 
 bool execute_command_with_redirection(command_t *cmd) {
@@ -93,7 +95,7 @@ bool execute_command_with_redirection(command_t *cmd) {
         
         // Execute the command
         if (execvp(cmd->args[0], cmd->args) == -1) {
-            fprintf(stderr, "Shell: '%s': command not found\n", cmd->args[0]);
+            fprintf(stdout, "Command not found!\n");
             exit(127);
         }
     }
@@ -202,7 +204,7 @@ bool execute_pipeline(pipeline_t *pipeline) {
             
             // Execute the command
             if (execvp(pipeline->commands[i].args[0], pipeline->commands[i].args) == -1) {
-                fprintf(stderr, "Shell: '%s': command not found\n", pipeline->commands[i].args[0]);
+                fprintf(stdout, "Command not found!\n");
                 exit(127);
             }
         }

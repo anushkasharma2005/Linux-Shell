@@ -158,8 +158,8 @@ bool execute_reveal(char **args, int argc) {
     
     // Parse arguments
     for (int i = 1; i < argc; i++) {
-        if (args[i][0] == '-') {
-            // Parse flags
+        if (args[i][0] == '-' && strcmp(args[i], "-") != 0) {
+            // Parse flags (but not the "-" path argument)
             for (int j = 1; args[i][j] != '\0'; j++) {
                 if (args[i][j] == 'a') {
                     show_hidden = true;
@@ -172,7 +172,7 @@ bool execute_reveal(char **args, int argc) {
                 }
             }
         } else {
-            // This is a path argument
+            // This is a path argument (including "-")
             path_args++;
             if (path_args > 1) {
                 fprintf(stdout, "reveal: Invalid Syntax!\n");
