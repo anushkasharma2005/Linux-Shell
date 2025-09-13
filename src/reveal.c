@@ -87,8 +87,8 @@ bool list_directory(const char *path, bool show_hidden, bool line_format) {
     
     struct dirent *entry;
     while ((entry = readdir(dir)) != NULL) {
-        // Skip . and .. entries
-        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
+        // Skip . and .. entries unless show_hidden is true
+        if (!show_hidden && (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)) {
             continue;
         }
         

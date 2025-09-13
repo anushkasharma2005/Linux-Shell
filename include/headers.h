@@ -32,19 +32,19 @@
 #include <ctype.h>
 
 
-//colors for better readability
+//colors for better readability - removed for testing
 
-#define ANSI_COLOR_RESET    "\x1b[0;0m"
-#define ANSI_COLOR_BOLD     "\x1b[0;1m"
-#define ANSI_COLOR_DIM      "\x1b[0;2m"
-#define ANSI_COLOR_RED      "\x1b[0;31m"
-#define ANSI_COLOR_GREEN    "\x1b[0;32m"
-#define ANSI_COLOR_YELLOW   "\x1b[0;33m"
-#define ANSI_COLOR_BLUE     "\x1b[0;34m"
-#define ANSI_COLOR_MAGENTA  "\x1b[0;35m"
-#define ANSI_COLOR_CYAN     "\x1b[0;36m"
-#define ANSI_COLOR_WHITE    "\x1b[0;37m"
-#define ANSI_CLEAR_SCREEN   "\x1b[2J\x1b[H"
+#define ANSI_COLOR_RESET    ""
+#define ANSI_COLOR_BOLD     ""
+#define ANSI_COLOR_DIM      ""
+#define ANSI_COLOR_RED      ""
+#define ANSI_COLOR_GREEN    ""
+#define ANSI_COLOR_YELLOW   ""
+#define ANSI_COLOR_BLUE     ""
+#define ANSI_COLOR_MAGENTA  ""
+#define ANSI_COLOR_CYAN     ""
+#define ANSI_COLOR_WHITE    ""
+#define ANSI_CLEAR_SCREEN   ""
 
 
 typedef unsigned long ulong;
@@ -58,6 +58,7 @@ typedef unsigned long ulong;
 #include "redirection.h"
 #include "pipeline.h"
 #include "seq_execution.h"
+#include "background.h"
 
 
 #endif

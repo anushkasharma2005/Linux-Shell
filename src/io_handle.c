@@ -34,7 +34,7 @@ void print_prompt() {
 	if (!display_path) display_path = cwd[0] ? cwd : (home ? home : "");
 
 
-	fprintf(stdout, "%s%s%s%s%s%s%s%s%s%s%s%s%s%s ", 
+	fprintf(stdout, "%s%s%s%s%s%s%s%s%s%s%s%s%s%s", 
 		ANSI_COLOR_BOLD, ANSI_COLOR_CYAN, "<", username,"@" , system_name, ":",
 		ANSI_COLOR_RESET,ANSI_COLOR_BOLD, ANSI_COLOR_GREEN, display_path, 
 		ANSI_COLOR_BOLD, ANSI_COLOR_CYAN, ">") ;
