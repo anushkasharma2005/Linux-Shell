@@ -1,3 +1,0 @@
-"pattern1
-pattern2
-other"

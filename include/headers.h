@@ -57,6 +57,7 @@ typedef unsigned long ulong;
 #include "log.h"
 #include "redirection.h"
 #include "pipeline.h"
+#include "seq_execution.h"
 
 
 #endif

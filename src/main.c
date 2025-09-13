@@ -83,6 +83,22 @@ int main(void) {
             continue;
         }
 
+        // Check if this is a sequential command (contains ';')
+        if (has_sequential_commands(input_line)) {
+            // Handle as sequential execution
+            cmd_sequence_t sequence;
+            if (parse_sequential_commands(input_line, &sequence)) {
+                execute_sequential_commands(&sequence);
+                free_cmd_sequence(&sequence);
+            } else {
+                fprintf(stdout, "%sInvalid Syntax!%s\n", ANSI_COLOR_RED, ANSI_COLOR_RESET);
+            }
+            
+            free(input_line);
+            free(input_cpy);
+            continue;
+        }
+
         // Check if this is a pipeline (contains '|')
         if (strchr(input_line, '|') != NULL) {
             // Handle as pipeline
