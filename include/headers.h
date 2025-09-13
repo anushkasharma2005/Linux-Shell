@@ -56,5 +56,7 @@ typedef unsigned long ulong;
 #include "ext_command_exec.h"
 #include "log.h"
 #include "redirection.h"
+#include "pipeline.h"
+
 
 #endif

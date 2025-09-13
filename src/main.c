@@ -8,10 +8,11 @@
 #include <errno.h>
 #include <limits.h>
 #include <stdbool.h>
+#include <sys/wait.h>
 
 #include "headers.h"
 #include "redirection.h"
-#include <sys/wait.h>
+#include "pipeline.h"
 
 char *home = NULL;   // this will contain the home directory path
 char *username = NULL; // Define the username variable
@@ -78,6 +79,25 @@ int main(void) {
         if (!parse_command(input_line)) {
             fprintf(stdout, "%sInvalid Syntax!%s\n", ANSI_COLOR_RED, ANSI_COLOR_RESET);
             free(input_line);
+            free(input_cpy);
+            continue;
+        }
+
+        // Check if this is a pipeline (contains '|')
+        if (strchr(input_line, '|') != NULL) {
+            // Handle as pipeline
+            add_to_log(input_cpy);
+            
+            cmd_pipeline_t pipeline;
+            if (parse_cmd_pipeline(input_line, &pipeline)) {
+                execute_cmd_pipeline(&pipeline);
+                free_cmd_pipeline(&pipeline);
+            } else {
+                fprintf(stdout, "%sInvalid Syntax!%s\n", ANSI_COLOR_RED, ANSI_COLOR_RESET);
+            }
+            
+            free(input_line);
+            free(input_cpy);
             continue;
         }
 
