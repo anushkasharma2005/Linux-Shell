@@ -144,8 +144,15 @@ bool execute_command_with_redirection_new(char **args, int argc, redirection_t *
     }
     else {
         // Parent process
+        // Add to activities list for tracking
+        add_activity_process(pid, args[0]);
+        
         int status;
         waitpid(pid, &status, 0);
+        
+        // Remove from activities list when command completes
+        remove_activity_process(pid);
+        
         return WIFEXITED(status) && WEXITSTATUS(status) == 0;
     }
     

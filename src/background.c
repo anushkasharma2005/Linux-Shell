@@ -1,5 +1,6 @@
 #include "headers.h"
 #include "background.h"
+#include "activities.h"
 #include <fcntl.h>
 #include <sys/wait.h>
 
@@ -85,6 +86,9 @@ void check_background_processes(void) {
                 
                 // Remove the job from our list
                 remove_background_job(pid);
+                
+                // Also remove from activities list
+                remove_activity_process(pid);
                 break;
             }
             current = current->next;
@@ -189,6 +193,9 @@ bool execute_background_command(char **argv, int argc, redirection_t *redir) {
         // Add job to background job list
         int job_number = add_background_job(pid, argv[0]);
         
+        // Add to activities list
+        add_activity_process(pid, argv[0]);
+        
         // Print job information
         printf("[%d] %d\n", job_number, pid);
         
@@ -240,6 +247,10 @@ bool execute_builtin_background(void (*builtin_func)(char**, int), char **args, 
     else {
         // Parent process
         int job_number = add_background_job(pid, cmd_name);
+        
+        // Add to activities list
+        add_activity_process(pid, cmd_name);
+        
         printf("[%d] %d\n", job_number, pid);
         return true;
     }

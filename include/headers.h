@@ -59,6 +59,7 @@ typedef unsigned long ulong;
 #include "pipeline.h"
 #include "seq_execution.h"
 #include "background.h"
+#include "activities.h"
 
 
 #endif

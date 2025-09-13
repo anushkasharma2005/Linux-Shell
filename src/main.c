@@ -57,6 +57,7 @@ int main(void) {
 	
     init_log(); 
     init_background_manager(); // Initialize background job manager
+    init_activities_manager(); // Initialize activities manager
 
 	fprintf(stdout, "%s", ANSI_CLEAR_SCREEN);  // this will clear the screen on startup
 
@@ -160,6 +161,7 @@ int main(void) {
             cleanup_hop(); // Clean up hop resources
             cleanup_redirection(&redir);
             cleanup_background_manager(); // Clean up background jobs
+            cleanup_activities_manager(); // Clean up activities
             free(argv);
             free(input_line);
             free(input_cpy);
@@ -236,6 +238,44 @@ int main(void) {
             free(clean_input);
             continue;
         }
+        else if (strcmp(argv[0], "activities") == 0) {
+            if (is_background) {
+                execute_builtin_background(activities_wrapper, argv, new_argc, &redir, "activities");
+            } else {
+                // Check if redirection is needed
+                if (redir.input_file || redir.output_file) {
+                    // Fork to handle redirection for built-in command
+                    pid_t pid = fork();
+                    if (pid == 0) {
+                        // Child process - apply redirection
+                        if (redir.input_file && !apply_input_redirection(redir.input_file)) {
+                            exit(1);
+                        }
+                        if (redir.output_file && !apply_output_redirection(redir.output_file, redir.append_output)) {
+                            exit(1);
+                        }
+                        execute_activities(argv, new_argc);
+                        exit(0);
+                    } else if (pid > 0) {
+                        // Parent process - wait for child
+                        int status;
+                        waitpid(pid, &status, 0);
+                    } else {
+                        perror("fork");
+                    }
+                } else {
+                    // No redirection needed
+                    execute_activities(argv, new_argc);
+                }
+            }
+            
+            cleanup_redirection(&redir);
+            free(argv);
+            free(input_line);
+            free(input_cpy);
+            free(clean_input);
+            continue;
+        }
         else {
 			// Execute external command
             add_to_log(input_cpy); 
@@ -259,6 +299,7 @@ int main(void) {
     cleanup_hop(); // Clean up hop resources before exit
     cleanup_log(); // Clean up log resources before exit
     cleanup_background_manager(); // Clean up background jobs before exit
+    cleanup_activities_manager(); // Clean up activities before exit
 
     return 0;
 }
