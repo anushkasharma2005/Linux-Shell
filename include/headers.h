@@ -60,6 +60,7 @@ typedef unsigned long ulong;
 #include "seq_execution.h"
 #include "background.h"
 #include "activities.h"
+#include "ping.h"
 
 
 #endif

@@ -276,6 +276,44 @@ int main(void) {
             free(clean_input);
             continue;
         }
+        else if (strcmp(argv[0], "ping") == 0) {
+            if (is_background) {
+                execute_builtin_background(ping_wrapper, argv, new_argc, &redir, "ping");
+            } else {
+                // Check if redirection is needed
+                if (redir.input_file || redir.output_file) {
+                    // Fork to handle redirection for built-in command
+                    pid_t pid = fork();
+                    if (pid == 0) {
+                        // Child process - apply redirection
+                        if (redir.input_file && !apply_input_redirection(redir.input_file)) {
+                            exit(1);
+                        }
+                        if (redir.output_file && !apply_output_redirection(redir.output_file, redir.append_output)) {
+                            exit(1);
+                        }
+                        execute_ping(argv, new_argc);
+                        exit(0);
+                    } else if (pid > 0) {
+                        // Parent process - wait for child
+                        int status;
+                        waitpid(pid, &status, 0);
+                    } else {
+                        perror("fork");
+                    }
+                } else {
+                    // No redirection needed
+                    execute_ping(argv, new_argc);
+                }
+            }
+            
+            cleanup_redirection(&redir);
+            free(argv);
+            free(input_line);
+            free(input_cpy);
+            free(clean_input);
+            continue;
+        }
         else {
 			// Execute external command
             add_to_log(input_cpy); 
