@@ -94,7 +94,7 @@ bool apply_output_redirection(const char *filename, bool append) {
     
     int output_fd = open(filename, flags, 0644);
     if (output_fd < 0) {
-        perror("open output file");
+        fprintf(stdout, "Unable to create file for writing\n");
         return false;
     }
     
@@ -141,6 +141,48 @@ bool execute_command_with_redirection_new(char **args, int argc, redirection_t *
             fprintf(stdout, "Command not found!\n");
             exit(127);
         }
+    }
+    else {
+        // Parent process
+        int status;
+        waitpid(pid, &status, 0);
+        return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    }
+    
+    return true;
+}
+
+bool execute_builtin_with_redirection(void (*builtin_func)(char**, int), char **args, int argc, redirection_t *redir) {
+    if (!builtin_func || !args || argc == 0) {
+        return false;
+    }
+    
+    pid_t pid = fork();
+    
+    if (pid < 0) {
+        perror("fork");
+        return false;
+    }
+    else if (pid == 0) {
+        // Child process - handle I/O redirection
+        
+        // Handle input redirection
+        if (redir && redir->input_file) {
+            if (!apply_input_redirection(redir->input_file)) {
+                exit(1);
+            }
+        }
+        
+        // Handle output redirection
+        if (redir && redir->output_file) {
+            if (!apply_output_redirection(redir->output_file, redir->append_output)) {
+                exit(1);
+            }
+        }
+        
+        // Execute the builtin function
+        builtin_func(args, argc);
+        exit(0);
     }
     else {
         // Parent process

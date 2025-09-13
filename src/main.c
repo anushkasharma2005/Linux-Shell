@@ -10,6 +10,8 @@
 #include <stdbool.h>
 
 #include "headers.h"
+#include "redirection.h"
+#include <sys/wait.h>
 
 char *home = NULL;   // this will contain the home directory path
 char *username = NULL; // Define the username variable
@@ -87,11 +89,16 @@ int main(void) {
 			continue;
 		}
 
+		// Parse redirection first
+		redirection_t redir;
+		int consumed = parse_redirection(argv, argc, &redir);
+		int new_argc = argc - consumed;
 
 		// now argv[0] contains the command to run and argv[1] contains the first argument & so on...
 
 		if (strcmp(argv[0], "exit") == 0) {
             cleanup_hop(); // Clean up hop resources
+            cleanup_redirection(&redir);
             free(argv);
             free(input_line);
             free(input_cpy);
@@ -99,7 +106,8 @@ int main(void) {
         } 
         else if (strcmp(argv[0], "hop") == 0) {
             add_to_log(input_cpy); 
-            execute_hop(argv, argc);
+            execute_hop(argv, new_argc);
+            cleanup_redirection(&redir);
             free(argv);
             free(input_line);
             free(input_cpy);
@@ -107,23 +115,54 @@ int main(void) {
         }
         else if (strcmp(argv[0], "reveal") == 0) {
             add_to_log(input_cpy); 
-            execute_reveal(argv, argc);
+            execute_reveal(argv, new_argc);
+            cleanup_redirection(&redir);
             free(argv);
             free(input_line);
             free(input_cpy);
             continue;
         }
         else if (strcmp(argv[0], "log") == 0) {
-            execute_log(argv, argc);
+            // Check if redirection is needed
+            if (redir.input_file || redir.output_file) {
+                // Fork to handle redirection for built-in command
+                pid_t pid = fork();
+                if (pid == 0) {
+                    // Child process - apply redirection
+                    if (redir.input_file && !apply_input_redirection(redir.input_file)) {
+                        exit(1);
+                    }
+                    if (redir.output_file && !apply_output_redirection(redir.output_file, redir.append_output)) {
+                        exit(1);
+                    }
+                    execute_log(argv, new_argc);
+                    exit(0);
+                } else if (pid > 0) {
+                    // Parent process - wait for child
+                    int status;
+                    waitpid(pid, &status, 0);
+                } else {
+                    perror("fork");
+                }
+            } else {
+                // No redirection needed
+                execute_log(argv, new_argc);
+            }
+            cleanup_redirection(&redir);
             free(argv);
             free(input_line);
             free(input_cpy);
             continue;
         }
         else {
-			// Execute external (INBUILT SHELL COMMANDS) command
+			// Execute external (INBUILT SHELL COMMANDS) command with redirection support
             add_to_log(input_cpy); 
-            execute_external_command(argv, argc);
+            
+            // Execute command with redirection
+            execute_command_with_redirection_new(argv, new_argc, &redir);
+            
+            // Cleanup
+            cleanup_redirection(&redir);
             free(argv);
             free(input_line);
             free(input_cpy);

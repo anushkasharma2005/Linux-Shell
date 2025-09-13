@@ -25,6 +25,9 @@ bool apply_output_redirection(const char *filename, bool append);
 // Function to execute a command with redirection
 bool execute_command_with_redirection_new(char **args, int argc, redirection_t *redir);
 
+// Function to execute a builtin command with redirection
+bool execute_builtin_with_redirection(void (*builtin_func)(char**, int), char **args, int argc, redirection_t *redir);
+
 // Function to clean up redirection structure
 void cleanup_redirection(redirection_t *redir);
 
